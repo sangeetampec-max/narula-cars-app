@@ -1,0 +1,230 @@
+{
+  "info": {
+    "name": "NARULA CARS — Production REST API",
+    "_postman_id": "narulacars-api-v1",
+    "description": "Complete API test collection for NARULA CARS (MERN Car Reselling Management Software). Configure baseUrl, ownerEmail, and ownerPassword in environment/collection variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5001" },
+    { "key": "token", "value": "" },
+    { "key": "ownerEmail", "value": "owner@narulacars.com" },
+    { "key": "ownerPassword", "value": "" },
+    { "key": "carId", "value": "" },
+    { "key": "enquiryId", "value": "" },
+    { "key": "imagePublicId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Health & SEO",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/health" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK & DB connected', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().database).to.eql('connected'); });"] } }]
+        },
+        {
+          "name": "Sitemap XML",
+          "request": { "method": "GET", "url": "{{baseUrl}}/sitemap.xml" }
+        },
+        {
+          "name": "Robots TXT",
+          "request": { "method": "GET", "url": "{{baseUrl}}/robots.txt" }
+        }
+      ]
+    },
+    {
+      "name": "2. Authentication",
+      "item": [
+        {
+          "name": "Owner Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{ownerPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login 200 OK', () => { pm.response.to.have.status(200); });",
+                  "const json = pm.response.json();",
+                  "if (json.token) pm.collectionVariables.set('token', json.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Active Owner Sessions (5 Max)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/auth/sessions"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Cars Inventory",
+      "item": [
+        {
+          "name": "List & Filter Available Cars",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/cars?limit=25&sort=newest"
+          }
+        },
+        {
+          "name": "Get Single Car by ID or Slug",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/cars/{{carId}}"
+          }
+        },
+        {
+          "name": "Create Car (Owner/Manager)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"brand\": \"Hyundai\",\n  \"model\": \"Creta\",\n  \"variant\": \"SX (O)\",\n  \"manufacturingYear\": 2022,\n  \"price\": 1450000,\n  \"fuelType\": \"Petrol\",\n  \"transmission\": \"Automatic\",\n  \"kilometersDriven\": 22000,\n  \"color\": \"White\",\n  \"ownership\": \"1st Owner\",\n  \"rtoCode\": \"DL-01\",\n  \"priceNegotiable\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/cars"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["const d = pm.response.json(); if (d.car?._id) pm.collectionVariables.set('carId', d.car._id);"] } }]
+        },
+        {
+          "name": "Update Car Price & Status",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"price\": 1390000,\n  \"status\": \"available\"\n}" },
+            "url": "{{baseUrl}}/api/cars/{{carId}}"
+          }
+        },
+        {
+          "name": "Delete Car (Owner Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/cars/{{carId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Image Uploads",
+      "item": [
+        {
+          "name": "Upload Car Images",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "images", "type": "file", "src": "" }]
+            },
+            "url": "{{baseUrl}}/api/uploads"
+          }
+        },
+        {
+          "name": "Delete Image by publicId",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/uploads/{{imagePublicId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Enquiries, Users, Dashboard & Settings",
+      "item": [
+        {
+          "name": "Submit Customer Enquiry (Public)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Walk-in Buyer\",\n  \"phone\": \"+91 9811100000\",\n  \"message\": \"Interested in test drive.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/enquiries"
+          }
+        },
+        {
+          "name": "List Enquiries (Auth)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/enquiries"
+          }
+        },
+        {
+          "name": "Dashboard Stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/dashboard/stats"
+          }
+        },
+        {
+          "name": "List Employees & Owner Count (Owner Only)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/users"
+          }
+        },
+        {
+          "name": "Get Business Settings",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/settings" }
+        },
+        {
+          "name": "Update Business Settings (Owner Only)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"+91 88603 07854\"\n}"
+            },
+            "url": "{{baseUrl}}/api/settings"
+          }
+        }
+      ]
+    }
+  ]
+}

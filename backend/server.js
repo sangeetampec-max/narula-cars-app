@@ -38,15 +38,28 @@ app.use(
   })
 );
 
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean);
+const DEFAULT_PRODUCTION_ORIGINS = ['https://narula-cars-app.vercel.app'];
+const VERCEL_PREVIEW_PATTERN = /^https:\/\/narula-cars-app(?:-[a-z0-9-]+)?\.vercel\.app$/;
+
+const allowedOrigins = Array.from(
+  new Set([
+    ...(process.env.CLIENT_URL || 'http://localhost:5173')
+      .split(',')
+      .map((o) => o.trim().replace(/\/+$/, ''))
+      .filter(Boolean),
+    ...(process.env.NODE_ENV === 'production' ? DEFAULT_PRODUCTION_ORIGINS : []),
+  ])
+);
 
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin)) {
+      const normalized = origin ? origin.replace(/\/+$/, '') : '';
+      if (
+        !origin ||
+        allowedOrigins.includes(normalized) ||
+        (process.env.NODE_ENV === 'production' && VERCEL_PREVIEW_PATTERN.test(normalized))
+      ) {
         return callback(null, true);
       }
       return callback(new Error('Not allowed by CORS'));
@@ -71,6 +84,14 @@ app.use(
 
 // Dynamic sitemap.xml and robots.txt
 app.use('/', seoRoutes);
+
+app.get('/', (_req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'NARULA CARS API Server',
+    health: '/api/health',
+  });
+});
 
 app.get('/api/health', (_req, res) => {
   const dbReady = mongoose.connection.readyState === 1;

@@ -2,9 +2,17 @@ import Car from '../models/Car.js';
 import cache from '../services/cacheService.js';
 
 function getSiteOrigin(req) {
-  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/+$/, '');
-  if (process.env.CLIENT_URL) {
-    return process.env.CLIENT_URL.split(',')[0].trim().replace(/\/+$/, '');
+  const isLocal = (val) => !val || /localhost|127\.0\.0\.1/i.test(val);
+  const siteUrl = process.env.SITE_URL?.replace(/\/+$/, '');
+  if (siteUrl && (process.env.NODE_ENV !== 'production' || !isLocal(siteUrl))) {
+    return siteUrl;
+  }
+  const firstClient = process.env.CLIENT_URL?.split(',')[0]?.trim()?.replace(/\/+$/, '');
+  if (firstClient && (process.env.NODE_ENV !== 'production' || !isLocal(firstClient))) {
+    return firstClient;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    return 'https://narula-cars-app.vercel.app';
   }
   const proto = req.protocol || 'http';
   const host = req.get('host');
